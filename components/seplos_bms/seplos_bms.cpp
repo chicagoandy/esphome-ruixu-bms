@@ -6,6 +6,7 @@ namespace esphome {
 namespace seplos_bms {
 
 static const char *const TAG = "seplos_bms";
+static constexpr size_t MAX_HEX_DUMP_BYTES = 100;
 
 void SeplosBms::on_seplos_modbus_data(const std::vector<uint8_t> &data) {
   // num_of_cells   frame_size   data_len
@@ -18,8 +19,8 @@ void SeplosBms::on_seplos_modbus_data(const std::vector<uint8_t> &data) {
     return;
   }
 
-  ESP_LOGW(TAG, "Unhandled data received (data_len: 0x%02X): %s", data[5],
-           format_hex_pretty(&data.front(), data.size()).c_str());
+  char hex_buf[format_hex_pretty_size(MAX_HEX_DUMP_BYTES)];
+  ESP_LOGW(TAG, "Unhandled data received (data_len: 0x%02X): %s", data[5], format_hex_pretty_to(hex_buf, data, '.'));
 }
 
 void SeplosBms::on_telemetry_data_(const std::vector<uint8_t> &data) {
@@ -27,8 +28,11 @@ void SeplosBms::on_telemetry_data_(const std::vector<uint8_t> &data) {
     return (uint16_t(data[i + 0]) << 8) | (uint16_t(data[i + 1]) << 0);
   };
 
-  ESP_LOGI(TAG, "Telemetry frame (%d bytes) received", data.size());
-  ESP_LOGVV(TAG, "  %s", format_hex_pretty(&data.front(), data.size()).c_str());
+  ESP_LOGI(TAG, "Telemetry frame (%zu bytes) received", data.size());
+#if ESPHOME_LOG_LEVEL >= ESPHOME_LOG_LEVEL_VERY_VERBOSE
+  char hex_buf[format_hex_pretty_size(MAX_HEX_DUMP_BYTES)];
+  ESP_LOGVV(TAG, "  %s", format_hex_pretty_to(hex_buf, data, '.'));
+#endif
 
   // ->
   // 0x2000460010960001100CD70CE90CF40CD60CEF0CE50CE10CDC0CE90CF00CE80CEF0CEA0CDA0CDE0CD8060BA60BA00B970BA60BA50BA2FD5C14A0344E0A426803134650004603E8149F0000000000000000
